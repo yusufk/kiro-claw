@@ -165,6 +165,23 @@ rest_command:
 
 Then restart HA core: `ha core restart`
 
+## Sign-in watch
+
+FRIDAY's kiro-cli login lives in `data/kiro-data`. If it lapses, two things send you the
+sign-in link on Telegram:
+
+- **The container**, when a message hits kiro-cli's "Not logged in" error (`container/entrypoint.py`).
+- **A timer on the host** (`src/auth_watch.py`), which runs `kiro-cli whoami` in the running
+  container every 30 minutes, starts the device login when it is signed out, sends the link to
+  the private chats in `ALLOWED_CHAT_IDS`, and says when FRIDAY is signed in again. It sends one
+  link per device code (about ten minutes), not one per check.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `AUTH_CHECK_INTERVAL` | `1800` | Seconds between checks |
+| `AUTH_RESEND_AFTER` | `540` | Seconds before a new link is sent |
+| `KIRO_LICENSE` | `free` | `free` is Builder ID, `pro` is Identity Center |
+
 ## Management
 
 On macOS / dev machines:
