@@ -12,6 +12,7 @@ from .scheduler import scheduler_loop
 from .ipc import ipc_loop
 from .webhook import create_webhook_app, WEBHOOK_PORT
 from .events import event_processor_loop
+from .auth_watch import auth_watch_loop
 
 logging.basicConfig(
     level=logging.INFO,
@@ -68,6 +69,7 @@ def main():
         asyncio.create_task(scheduler_loop(send_fn))
         asyncio.create_task(ipc_loop(send_fn, send_photo_fn))
         asyncio.create_task(event_processor_loop(send_fn))
+        asyncio.create_task(auth_watch_loop(send_fn))
 
         # Start webhook server
         webhook_app = create_webhook_app()

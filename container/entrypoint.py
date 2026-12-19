@@ -13,6 +13,22 @@ OUTPUT_END = "---KIROCLAW_OUTPUT_END---"
 _ENV_PLACEHOLDER = re.compile(r"__ENV:(\w+)__")
 _AUTH_URL_RE = re.compile(r"(https?://\S*(device|authorize|verify|sso|oidc)\S*)", re.IGNORECASE)
 
+# What kiro-cli prints when it needs a login. 1.x said "Failed to open browser" or
+# pointed at --use-device-flow. 3.x prints "Not logged in. Set the KIRO_API_KEY ...
+# or run `kiro-cli login` first." and only that, so matching the old words alone
+# meant no sign-in link was ever sent (FRIDAY sat signed out from 12 to 19 Dec 2026).
+_NEEDS_LOGIN_MARKERS = (
+    "failed to open browser",
+    "use-device-flow",
+    "not logged in. set the kiro_api_key",
+)
+
+
+def _needs_login(output: str) -> bool:
+    """True when kiro-cli's output says the session is signed out."""
+    low = output.lower()
+    return any(marker in low for marker in _NEEDS_LOGIN_MARKERS)
+
 
 def _check_auth_url(line: str):
     """If line contains an auth/device-flow URL, send it to Telegram via IPC."""
@@ -42,8 +58,10 @@ def _do_device_flow_login():
     """Run kiro-cli login --use-device-flow and send the URL to Telegram."""
     import time
     print("STREAM:Auth expired — starting device flow login...", flush=True)
+    # --license is required on kiro-cli 3.x or login asks a question nobody can answer
+    # here. "free" is Builder ID; set KIRO_LICENSE=pro for Identity Center.
     proc = subprocess.Popen(
-        ["kiro-cli", "login", "--use-device-flow"],
+        ["kiro-cli", "login", "--license", os.environ.get("KIRO_LICENSE", "free"), "--use-device-flow"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
     # Read output looking for the URL (arrives in first few seconds)
@@ -145,7 +163,7 @@ def handle(data):
 
         # Detect auth failure and auto-trigger device flow login
         all_output = "\n".join(lines_out) + "\n" + (stderr or "")
-        if "Failed to open browser" in all_output or "use-device-flow" in all_output:
+        if _needs_login(all_output):
             _do_device_flow_login()
 
         print(OUTPUT_END, flush=True)
