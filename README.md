@@ -182,6 +182,28 @@ sign-in link on Telegram:
 | `AUTH_RESEND_AFTER` | `540` | Seconds before a new link is sent |
 | `KIRO_LICENSE` | `free` | `free` is Builder ID, `pro` is Identity Center |
 
+## Peer watch (JARVIS)
+
+FRIDAY cannot repair JARVIS on the Mac and is deliberately given no way into it. Instead the
+Mac's watchdog writes a heartbeat file here every 15 minutes, `data/peers/jarvis.json`:
+`{"ts": <epoch>, "signed_in": true|false|null}`. `src/peer_watch.py` (plain code, no model)
+reads it and messages the private chats in `ALLOWED_CHAT_IDS` when:
+
+- there has been no heartbeat for 6 hours (Mac asleep, offline, or JARVIS's gateway down);
+  nothing is sent between 23:00 and 07:00 Johannesburg time;
+- the heartbeat says JARVIS has been signed out of Kiro for over 45 minutes (the Mac sends its
+  own sign-in link first; this is the backup).
+
+It stays quiet until it has seen a heartbeat once, sends one message per outage, and says when
+JARVIS is back.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PEER_HEARTBEAT_FILE` | `data/peers/jarvis.json` | Where the Mac leaves its heartbeat |
+| `PEER_CHECK_INTERVAL` | `1800` | Seconds between checks |
+| `PEER_STALE_AFTER` | `21600` | Seconds without a heartbeat before alerting |
+| `PEER_SIGNED_OUT_AFTER` | `2700` | Seconds signed out before alerting |
+
 ## Management
 
 On macOS / dev machines:
